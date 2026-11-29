@@ -1,0 +1,53 @@
+<%@ page import="com.src.util.HtmlUtil" %>
+<%
+    String fError = (String) request.getAttribute("error");
+    String fAction = (String) request.getAttribute("formAction");
+    String fSubmit = (String) request.getAttribute("submitLabel");
+    boolean fIdReadOnly = Boolean.TRUE.equals(request.getAttribute("idReadOnly"));
+    String fId = (String) request.getAttribute("vId");
+    String fName = (String) request.getAttribute("vName");
+    String fMob = (String) request.getAttribute("vMob");
+    String fEmail = (String) request.getAttribute("vEmail");
+    String fM1 = (String) request.getAttribute("vM1");
+    String fM2 = (String) request.getAttribute("vM2");
+    String fM3 = (String) request.getAttribute("vM3");
+%>
+<div id="form-errors" class="alert error" hidden></div>
+<% if (fError != null) { %>
+  <div class="alert error"><%= HtmlUtil.escape(fError) %></div>
+<% } %>
+
+<form method="post" action="<%= fAction %>" class="form grid" novalidate
+      onsubmit="return validateStudentForm(this);">
+
+  <label for="stdid">Student ID</label>
+  <input type="number" id="stdid" name="stdid" min="1" value="<%= fId %>" required <%= fIdReadOnly ? "readonly" : "" %>>
+
+  <label for="stdname">Student Name</label>
+  <input type="text" id="stdname" name="stdname" maxlength="40" value="<%= fName %>" required>
+
+  <label for="stdmob">Mobile No</label>
+  <input type="tel" id="stdmob" name="stdmob" maxlength="10" pattern="[1-9][0-9]{9}" value="<%= fMob %>" required>
+
+  <label for="stdemailid">Email ID</label>
+  <input type="email" id="stdemailid" name="stdemailid" maxlength="50" value="<%= fEmail %>" required>
+
+  <label for="stdm1marks">M1 Marks</label>
+  <input type="number" id="stdm1marks" name="stdm1marks" min="0" max="100" value="<%= fM1 %>" required>
+
+  <label for="stdm2marks">M2 Marks</label>
+  <input type="number" id="stdm2marks" name="stdm2marks" min="0" max="100" value="<%= fM2 %>" required>
+
+  <label for="stdm3marks">M3 Marks</label>
+  <input type="number" id="stdm3marks" name="stdm3marks" min="0" max="100" value="<%= fM3 %>" required>
+
+  <p class="preview">Total: <strong id="preview-total">-</strong>
+     &nbsp; Percentage: <strong id="preview-percentage">-</strong>
+     &nbsp; Grade: <strong id="preview-grade">-</strong></p>
+
+  <div class="actions">
+    <a class="btn secondary" href="main.jsp">Cancel</a>
+    <button type="reset" class="btn secondary">Reset</button>
+    <button type="submit" class="btn"><%= fSubmit %></button>
+  </div>
+</form>

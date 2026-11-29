@@ -1,0 +1,10 @@
+<%@ page import="com.src.util.HtmlUtil" %>
+<header class="topbar">
+  <a class="brand" href="main.jsp">Student Management System</a>
+  <nav>
+    <a href="main.jsp">Students</a>
+    <a href="register.jsp">Add Student</a>
+    <span class="muted">Logged in as <%= HtmlUtil.escape(session.getAttribute("user")) %></span>
+    <a class="btn small secondary" href="logout">Logout</a>
+  </nav>
+</header>
