@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${title} + ' | Student Management System'">Student Management System</title>
+<link rel="stylesheet" th:href="@{/css/style.css}">
+<script th:src="@{/js/validation.js}" defer></script>
+</head>
+<body>
+<header class="topbar" th:fragment="header">
+  <a class="brand" th:href="@{/students}">Student Management System</a>
+  <nav>
+    <a th:href="@{/students}">Students</a>
+    <a th:href="@{/students/new}">Add Student</a>
+    <a th:href="@{/api/students}" target="_blank">REST API</a>
+    <span class="muted">Spring Boot</span>
+  </nav>
+</header>
+</body>
+</html>
