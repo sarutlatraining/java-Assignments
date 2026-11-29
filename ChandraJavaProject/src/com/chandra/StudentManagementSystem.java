@@ -14,6 +14,7 @@ import java.io.ObjectOutputStream;
 import java.io.PrintWriter;
 import java.io.Serializable;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.lang.reflect.Modifier;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -30,6 +31,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
@@ -45,6 +47,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Properties;
 import java.util.Queue;
@@ -55,6 +58,12 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Vector;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 class StudentException extends Exception {
 
@@ -96,6 +105,16 @@ enum Grade {
     @Override
     public String toString() {
         return label;
+    }
+}
+
+@FunctionalInterface
+interface MarksCalculator {
+
+    double calculate(int m1, int m2, int m3);
+
+    default String describe() {
+        return "MarksCalculator has one abstract method (calculate), so a lambda can implement it";
     }
 }
 
@@ -1864,6 +1883,7 @@ public class StudentManagementSystem {
             System.out.println(" 9. Collection framework (List, Set, Queue, Map, cursors)");
             System.out.println("10. Scientific calculator (Math class)");
             System.out.println("11. Date & time (java.util.Date, java.sql.Date, java.time)");
+            System.out.println("12. Java 8 features (lambda, functional interfaces, streams, Optional, Base64)");
             System.out.println(" 0. Back to main menu");
             option = readInt("Enter option: ");
             System.out.println();
@@ -1901,6 +1921,9 @@ public class StudentManagementSystem {
                     break;
                 case 11:
                     demoDateTime();
+                    break;
+                case 12:
+                    demoJava8Features();
                     break;
                 case 0:
                     break;
@@ -2392,6 +2415,145 @@ public class StudentManagementSystem {
         System.out.println("  Arrays.binarySearch for " + marksArray[0] + " -> index "
                 + Arrays.binarySearch(marksArray, marksArray[0]));
         System.out.println("  Arrays.asList       : " + Arrays.asList("Java", "SQL", "React"));
+    }
+
+    private static void demoJava8Features() throws StudentException {
+        List<Student> loaded = service.getAllStudents();
+        if (loaded.isEmpty()) {
+            loaded = sampleStudents();
+            System.out.println("(No students yet - using sample students)");
+            System.out.println();
+        }
+        final List<Student> students = loaded;
+
+        System.out.println("1) LAMBDA EXPRESSIONS - a short way to write a method with no name");
+        Comparator<Student> anonymous = new Comparator<Student>() {
+            @Override
+            public int compare(Student a, Student b) {
+                return a.getName().compareTo(b.getName());
+            }
+        };
+        Comparator<Student> lambda = (a, b) -> a.getName().compareTo(b.getName());
+        List<Student> byAnonymous = new ArrayList<>(students);
+        List<Student> byLambda = new ArrayList<>(students);
+        Collections.sort(byAnonymous, anonymous);
+        Collections.sort(byLambda, lambda);
+        System.out.println("   Anonymous class (6 lines) and lambda (1 line) give the same order: "
+                + byAnonymous.equals(byLambda));
+        Runnable greet = () -> System.out.println("   Runnable written as a lambda, running in thread: "
+                + Thread.currentThread().getName());
+        greet.run();
+        System.out.println();
+
+        System.out.println("2) FUNCTIONAL INTERFACE - an interface with only one abstract method");
+        MarksCalculator total = (m1, m2, m3) -> m1 + m2 + m3;
+        MarksCalculator average = (m1, m2, m3) -> (m1 + m2 + m3) / 3.0;
+        MarksCalculator best = (m1, m2, m3) -> Math.max(m1, Math.max(m2, m3));
+        System.out.println("   " + total.describe());
+        System.out.println("   For marks 85, 78, 82 -> total = " + total.calculate(85, 78, 82)
+                + ", average = " + String.format("%.2f", average.calculate(85, 78, 82))
+                + ", best = " + best.calculate(85, 78, 82));
+        System.out.println();
+
+        System.out.println("3) METHOD REFERENCES - Class::method instead of a lambda");
+        System.out.println("   students.stream().map(Student::getName).forEach(System.out::println):");
+        students.stream().map(Student::getName).map(name -> "     " + name).forEach(System.out::println);
+        Function<String, Integer> parse = Integer::parseInt;
+        Supplier<Student> blankStudent = Student::new;
+        System.out.println("   Integer::parseInt applied to \"143\", plus 1 -> " + (parse.apply("143") + 1));
+        System.out.println("   Student::new (constructor reference) created a student with course: "
+                + blankStudent.get().getCourse());
+        System.out.println();
+
+        System.out.println("4) java.util.function - Consumer, Predicate, Function, Supplier");
+        Consumer<Student> printer = s -> System.out.println("     " + s.getStdId() + "  " + s.getName()
+                + "  total " + s.getTotal());
+        Predicate<Student> passed = s -> !s.getResult().equals("FAIL");
+        Predicate<Student> distinction = s -> s.getAverage() >= 75;
+        Function<Student, String> toGradeText = s -> s.getName() + " -> Grade " + s.getGrade();
+        Supplier<Integer> nextId = () -> students.stream().mapToInt(Student::getStdId).max().orElse(0) + 1;
+
+        System.out.println("   Consumer (takes a value, returns nothing) prints each student:");
+        students.forEach(printer);
+        System.out.println("   Predicate (returns true/false): passed = "
+                + students.stream().filter(passed).count() + ", passed AND distinction = "
+                + students.stream().filter(passed.and(distinction)).count() + ", failed (negate) = "
+                + students.stream().filter(passed.negate()).count());
+        System.out.println("   Function (takes a value, returns a value): " + toGradeText.apply(students.get(0)));
+        System.out.println("   Supplier (takes nothing, returns a value): next free student ID = " + nextId.get());
+        System.out.println();
+
+        System.out.println("5) STREAM API - process a collection step by step");
+        System.out.println("   filter(total > 200)     : " + students.stream()
+                .filter(s -> s.getTotal() > 200)
+                .map(Student::getName)
+                .collect(Collectors.toList()));
+        System.out.println("   map(name to uppercase)  : " + students.stream()
+                .map(s -> s.getName().toUpperCase())
+                .collect(Collectors.toList()));
+        System.out.println("   sorted() names          : " + students.stream()
+                .map(Student::getName)
+                .sorted()
+                .collect(Collectors.toList()));
+        System.out.println("   sorted(Comparator) total: " + students.stream()
+                .sorted(Comparator.comparingInt(Student::getTotal).reversed())
+                .map(s -> s.getName() + "=" + s.getTotal())
+                .collect(Collectors.joining(", ")));
+        System.out.println("   max() total             : " + students.stream()
+                .max(Comparator.comparingInt(Student::getTotal))
+                .map(s -> s.getName() + " (" + s.getTotal() + ")")
+                .orElse("none"));
+        System.out.println("   min() total             : " + students.stream()
+                .min(Comparator.comparingInt(Student::getTotal))
+                .map(s -> s.getName() + " (" + s.getTotal() + ")")
+                .orElse("none"));
+        System.out.println("   count() / average()     : " + students.stream().count() + " students, average total "
+                + String.format("%.2f", students.stream().mapToInt(Student::getTotal).average().orElse(0)));
+        System.out.println("   limit(2) top rankers    : " + students.stream()
+                .sorted(new StudentTotalComparator())
+                .limit(2)
+                .map(Student::getName)
+                .collect(Collectors.toList()));
+        System.out.println("   groupingBy(grade)       : " + students.stream()
+                .collect(Collectors.groupingBy(Student::getGrade, TreeMap::new, Collectors.counting())));
+        System.out.println("   anyMatch(failed) / allMatch(passed): "
+                + students.stream().anyMatch(passed.negate()) + " / " + students.stream().allMatch(passed));
+        System.out.println("   IntStream.rangeClosed(1, 100).sum() = " + IntStream.rangeClosed(1, 100).sum());
+        System.out.println();
+
+        System.out.println("6) OPTIONAL - a box that may or may not hold a value (avoids NullPointerException)");
+        int existingId = students.get(0).getStdId();
+        Optional<Student> found = findWithOptional(students, existingId);
+        Optional<Student> missing = findWithOptional(students, 99999);
+        System.out.println("   findWithOptional(" + existingId + ").isPresent()  = " + found.isPresent());
+        System.out.println("   findWithOptional(99999).isPresent() = " + missing.isPresent());
+        System.out.println("   map(Student::getName).orElse(...)   = "
+                + missing.map(Student::getName).orElse("No student with ID 99999"));
+        found.ifPresent(s -> System.out.println("   ifPresent(...) runs only when found -> " + s.getName()));
+        System.out.println("   Optional.ofNullable(null).isPresent() = " + Optional.ofNullable(null).isPresent());
+        System.out.println();
+
+        System.out.println("7) java.time - new date and time API (more in option 11)");
+        LocalDate today = LocalDate.now();
+        System.out.println("   Today: " + today + " (" + today.getDayOfWeek() + "), in 30 days: " + today.plusDays(30)
+                + ", leap year: " + today.isLeapYear());
+        System.out.println();
+
+        System.out.println("8) BASE64 - turn bytes into plain text and back");
+        String original = students.get(0).getName() + " | total " + students.get(0).getTotal();
+        String encoded = Base64.getEncoder().encodeToString(original.getBytes(StandardCharsets.UTF_8));
+        String decoded = new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8);
+        System.out.println("   Original : " + original);
+        System.out.println("   Encoded  : " + encoded);
+        System.out.println("   Decoded  : " + decoded);
+        System.out.println("   Note: Base64 is encoding, not encryption - anyone can decode it.");
+        System.out.println();
+
+        System.out.println("Also in this project: default methods in an interface (StudentDao.exists / count) - Java 8.");
+    }
+
+    private static Optional<Student> findWithOptional(List<Student> students, int stdId) {
+        return students.stream().filter(s -> s.getStdId() == stdId).findFirst();
     }
 
     private static List<Student> sampleStudents() {
