@@ -1,0 +1,7 @@
+target/
+src/main/resources/db.properties
+.settings/
+.classpath
+.project
+.factorypath
+*.log

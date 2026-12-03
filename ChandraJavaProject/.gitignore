@@ -1,0 +1,5 @@
+bin/
+sms_data/
+*.class
+*.log
+.metadata/

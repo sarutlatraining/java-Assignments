@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${editing} ? 'Update Student' : 'Add Student')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+
+<main class="container">
+  <div class="card narrow">
+    <h1 th:text="${editing} ? 'Update Student' : 'Add Student'">Add Student</h1>
+
+    <div id="form-errors" class="alert error" hidden></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <div class="alert error" th:if="${#fields.hasErrors('${student.*}')}">
+      <div th:each="msg : ${#fields.errors('${student.*}')}" th:text="${msg}"></div>
+    </div>
+
+    <form method="post" class="form grid" novalidate onsubmit="return validateStudentForm(this);"
+          th:object="${student}"
+          th:action="${editing} ? @{/students/{id}(id=*{stdid})} : @{/students}">
+
+      <label for="stdid">Student ID</label>
+      <input type="number" th:field="*{stdid}" min="1" required th:readonly="${editing}">
+
+      <label for="stdname">Student Name</label>
+      <input type="text" th:field="*{stdname}" maxlength="40" required>
+
+      <label for="stdmobileno">Mobile No</label>
+      <input type="tel" th:field="*{stdmobileno}" maxlength="10" pattern="[1-9][0-9]{9}" required>
+
+      <label for="stdemailid">Email ID</label>
+      <input type="email" th:field="*{stdemailid}" maxlength="50" required>
+
+      <label for="stdm1marks">M1 Marks</label>
+      <input type="number" th:field="*{stdm1marks}" min="0" max="100" required>
+
+      <label for="stdm2marks">M2 Marks</label>
+      <input type="number" th:field="*{stdm2marks}" min="0" max="100" required>
+
+      <label for="stdm3marks">M3 Marks</label>
+      <input type="number" th:field="*{stdm3marks}" min="0" max="100" required>
+
+      <p class="preview">Total: <strong id="preview-total">-</strong>
+         &nbsp; Percentage: <strong id="preview-percentage">-</strong>
+         &nbsp; Grade: <strong id="preview-grade">-</strong></p>
+
+      <div class="actions">
+        <a class="btn secondary" th:href="@{/students}">Cancel</a>
+        <button type="reset" class="btn secondary">Reset</button>
+        <button type="submit" class="btn" th:text="${editing} ? 'Update Student' : 'Add Student'">Save</button>
+      </div>
+    </form>
+  </div>
+</main>
+</body>
+</html>
